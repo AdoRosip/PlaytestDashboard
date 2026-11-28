@@ -14,10 +14,10 @@ export function GET(request: Request) {
 export function POST(request: Request) {
   if (request.headers.get('origin') !== new URL(request.url).origin) return portalDenied(403);
   const debug = portalDiagnostics('session');
-  const current = readSession(request);
+  const now = Math.floor(Date.now() / 1000);
+  const current = readSession(request, now);
   if (!current) { debug.log('rejected'); return debug.respond(portalDenied()); }
   if (request.headers.get('x-portal-session') !== current.sid) return debug.respond(Response.json(current, { headers: privateHeaders }));
-  const now = Math.floor(Date.now() / 1000);
   const { session, token } = renewSession(current, now);
   debug.log('renewed', { expiresAt: session.expiresAt });
   const response = NextResponse.json(session, { headers: privateHeaders });

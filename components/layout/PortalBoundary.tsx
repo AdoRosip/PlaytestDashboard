@@ -30,8 +30,9 @@ export default function PortalBoundary({ enabled, children }: { enabled: boolean
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('portal-session') : null;
     let expiry: ReturnType<typeof setTimeout> | undefined;
     let opening: ReturnType<typeof setTimeout> | undefined;
-    let lastRenewal = Date.now();
-    let lastActivity = 0;
+    let lastRenewal = -Infinity;
+    let lastActivity = -Infinity;
+    let checking = false;
     const activity = () => { lastActivity = Date.now(); };
     const updateLoad = (next: Partial<LoadState>) => {
       if (active && testId) setLoad(l => ({ ...(l.testId === testId ? l : {}), ...next, testId }));
@@ -57,17 +58,22 @@ export default function PortalBoundary({ enabled, children }: { enabled: boolean
       if (session) expiry = setTimeout(() => void check(), Math.max(5000, session.expiresAt * 1000 - Date.now()));
     };
     const check = async () => {
-      if (!session || !active) return;
-      const renew = (lastActivity > lastRenewal || videoPlaying()) && Date.now() - lastRenewal >= RENEW_EVERY_MS;
+      if (!session || !active || checking) return;
+      checking = true;
+      const started = Date.now();
+      const renew = (lastActivity > lastRenewal || videoPlaying()) && started - lastRenewal >= RENEW_EVERY_MS;
       let current: Session;
       try { current = await getSession(renew ? session.sid : undefined); } catch (error) {
         // A network failure (e.g. waking from sleep) is not proof the session
         // ended — the next focus or interval check will try again.
         if (error instanceof TypeError || controller.signal.aborted) return;
         invalidate('expired'); return;
+      } finally {
+        checking = false;
       }
+      if (!active) return;
       if (current.sid !== session.sid) { invalidate('replaced'); return; }
-      if (renew) lastRenewal = Date.now();
+      if (renew) lastRenewal = started;
       session = current; schedule();
     };
     channel?.addEventListener('message', event => { if (session && event.data !== session.sid) invalidate('replaced'); });
