@@ -1,6 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { mapPortalData } from '../../lib/playlytix/mapper';
 import { portalGenericConfig } from '../../lib/games/portalGeneric';
 import { dossierFixture } from '../fixtures/tester-dossier';
@@ -161,11 +160,33 @@ test('cohort averages update on the detail page and existing profile buttons sti
 test('native playback reads metadata, captures thumbnails and selects recordings by keyboard', async ({ page }) => {
   await openTest(page, data => {
     const file = data.testers[0].files![0];
-    data.testers[0].files = [{ ...file, id: 'first', portalFileId: 101, title: 'First recording', durationSec: 61 }, { ...file, id: 'second', portalFileId: 102, title: 'Second recording', durationSec: 59 }];
+    data.testers[0].files = [{ ...file, id: 'first', title: 'First recording', durationSec: 61 }, { ...file, id: 'second', title: 'Second recording', durationSec: 59 }];
   });
-  // A 1.2-second synthetic VP8 recording with a moving rectangle, 320 × 180 px.
-  const bytes = await readFile('tests/fixtures/recording.webm');
-  await page.route('https://media.example.test/recording.mp4', route => route.fulfill({ body: bytes, contentType: 'video/webm', headers: { 'Access-Control-Allow-Origin': '*' } }));
+  // Generate a tiny local recording, avoiding large external videos and expiring URLs.
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 180;
+    const context = canvas.getContext('2d')!;
+    document.body.append(canvas);
+    const stream = canvas.captureStream(0);
+    const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
+    const chunks: Blob[] = [];
+    const complete = new Promise<number[]>(resolve => {
+      recorder.ondataavailable = event => chunks.push(event.data);
+      recorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); canvas.remove(); resolve(Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()))); };
+    });
+    recorder.start();
+    let frame = 0;
+    const timer = setInterval(() => {
+      context.fillStyle = frame++ % 2 ? '#151920' : '#0b0d10'; context.fillRect(0, 0, 320, 180);
+      context.fillStyle = '#4c7dff'; context.fillRect(frame * 10, 50, 40, 40);
+      track.requestFrame();
+      if (frame === 12) { clearInterval(timer); recorder.stop(); }
+    }, 100);
+    return complete;
+  });
+  expect(bytes.length).toBeGreaterThan(500);
+  await page.route('https://media.example.test/recording.mp4', route => route.fulfill({ body: Buffer.from(bytes), contentType: 'video/webm', headers: { 'Access-Control-Allow-Origin': '*' } }));
   await page.getByRole('link', { name: 'Tester-28', exact: true }).click();
   await page.getByRole('tab', { name: 'Videos 2' }).click();
   await expect(page.getByText('2 min total', { exact: true })).toBeVisible();
@@ -183,36 +204,7 @@ test('native playback reads metadata, captures thumbnails and selects recordings
   expect(await video.evaluate((el: HTMLVideoElement) => el.paused && !el.autoplay)).toBe(true);
   await video.evaluate((el: HTMLVideoElement) => { el.muted = true; return el.play(); });
   await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
-
-  const freshUrl = 'https://media.example.test/refreshed.mp4';
-  const updated = mapPortalData(dossierFixture(), '7', '18', portalGenericConfig);
-  const file = updated.testers[0].files![0];
-  updated.testers[0].files = [
-    { ...file, id: 'first', portalFileId: 102, url: freshUrl },
-    { ...file, id: 'second', portalFileId: 101 },
-  ];
-  await page.route('**/api/portal/tests/18', route => route.fulfill({ json: updated }));
-  await page.route(freshUrl, route => route.fulfill({ body: bytes, contentType: 'video/webm' }));
-  const resumeAt = await video.evaluate((el: HTMLVideoElement) => {
-    el.pause();
-    el.currentTime = 0.5;
-    // Simulate the media error a browser dispatches after a signed range request fails.
-    el.dispatchEvent(new Event('error'));
-    return el.currentTime;
-  });
-  await expect(video).toHaveAttribute('src', freshUrl);
-  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState > 0 && el.paused ? el.currentTime : -1)).toBeCloseTo(resumeAt);
-  await expect(second).toHaveAttribute('aria-selected', 'true');
   await page.screenshot({ path: 'test-results/dossier-videos.png' });
-
-  updated.testers[0].files[1].url = freshUrl;
-  const expiredUrl = 'https://media.example.test/recording.mp4';
-  await page.route(expiredUrl, route => route.fulfill({ status: 403 }));
-  const expired = page.waitForResponse(response => response.url() === expiredUrl && response.status() === 403);
-  await first.click();
-  await expired;
-  await expect(video).toHaveAttribute('src', freshUrl);
-  await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThan(0);
 });
 
 test('players rows expand into labelled column charts and fit 375px', async ({ page }) => {

@@ -152,7 +152,7 @@ export default function TesterProfile({ tester, tab: routeTab, onTabChange }: { 
             {!answers.length && <p className={s.empty}>This tester didn&apos;t submit any answers.</p>}
             {!!answers.length && !visible.length && <p className={s.empty}>{filter === 'ratings' ? 'no ratings' : 'No written feedback'}</p>}
             {!expanded && visible.length > 20 && <button className={s.more} onClick={() => setExpanded(true)}>{visible.length - 20} more answers</button>}
-          </div> : tab === 'screenshots' ? <ScreenshotsPanel groups={shots} /> : <VideosPanel testerId={tester.id} files={files} answers={answers} metadata={metadata} onMetadata={(id, data) => setMetadata(current => ({ ...current, [id]: { ...current[id], ...data } }))} onLinkedAnswer={id => { setFilter('all'); setExpanded(true); setPendingAnswer(id); setTab('answers'); }} />}
+          </div> : tab === 'screenshots' ? <ScreenshotsPanel groups={shots} /> : <VideosPanel files={files} answers={answers} metadata={metadata} onMetadata={(id, data) => setMetadata(current => ({ ...current, [id]: { ...current[id], ...data } }))} onLinkedAnswer={id => { setFilter('all'); setExpanded(true); setPendingAnswer(id); setTab('answers'); }} />}
         </div>
       </div>
       {tab === 'answers' && !!tester.comments?.length && <section className={s.comments}><h2>Comments during the session</h2>{tester.comments.map((comment, i) => <div key={`${comment.createdAt}-${i}`} className={s.comment}><time className={s.numeric} dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleTimeString('en-GB', { hourCycle: 'h23' })}</time><p>{profileText(comment.text)}</p></div>)}</section>}

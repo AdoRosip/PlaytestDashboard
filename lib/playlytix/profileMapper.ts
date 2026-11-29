@@ -76,7 +76,6 @@ export function mapProfileExtras(row: Record<string, unknown>, profile: Record<s
       title: string(f.title), uploadedAt: date(f.uploadedAt), durationSec: number(f.durationSec),
       width: number(f.width), height: number(f.height), thumbnailUrl: url(f.thumbnailUrl),
       questionId: questionIds.get(String(f.questionId)),
-      portalFileId: typeof f.fileId === 'number' && Number.isSafeInteger(f.fileId) && f.fileId > 0 ? f.fileId : undefined,
       videoState: videoState(f.videoState),
       transcript: transcriptRef(f, source.testId, source.submissionId),
     };

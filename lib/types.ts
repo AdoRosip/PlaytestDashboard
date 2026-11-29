@@ -222,7 +222,6 @@ export interface TesterRegistryProfile {
 
 export interface TesterFile {
   id: string;
-  portalFileId?: number;
   url?: string;
   name?: string;
   title?: string;
