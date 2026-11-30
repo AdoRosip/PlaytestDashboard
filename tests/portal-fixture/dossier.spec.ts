@@ -30,6 +30,28 @@ test('a video still being prepared says so instead of failing to play', async ({
   await expect(page.locator('video')).toHaveCount(0);
 });
 
+test('an idle dashboard only checks its session and activity renews it', async ({ page }) => {
+  await page.clock.install();
+  await openTest(page);
+  const renewals: string[] = [];
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/portal/session') renewals.push(request.url());
+  });
+  const idleCheck = page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/portal/session');
+  await page.clock.fastForward(15_000);
+  expect((await idleCheck).ok()).toBe(true);
+  expect(renewals).toHaveLength(0);
+
+  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointermove')));
+  const renewed = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/portal/session');
+  await page.clock.fastForward(15_000);
+  const response = await renewed;
+  expect(response.ok()).toBe(true);
+  expect(await response.headerValue('set-cookie')).toContain('Max-Age=7200');
+  await page.clock.fastForward(15_000);
+  expect(renewals).toHaveLength(1);
+});
+
 test('tester list opens the dossier, keeps filters, paginates and persists tabs', async ({ page }) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
   await page.setViewportSize({ width: 1600, height: 1000 });
