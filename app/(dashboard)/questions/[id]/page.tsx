@@ -9,7 +9,7 @@ import Badge from '@/components/ui/Badge';
 import RatingBarChart from '@/components/charts/RatingBarChart';
 import SegmentBreakdown from '@/components/charts/SegmentBreakdown';
 import CollapsibleSection from '@/components/ui/CollapsibleSection';
-import { questionTypeLabel, scoreColor, formatDate, computeRatingDistribution, formatTesterLabel } from '@/lib/utils';
+import { questionTypeLabel, scoreColor, formatDate, computeRatingDistribution, formatTesterLabel, answerLabel } from '@/lib/utils';
 import ChoiceBarChart from '@/components/charts/ChoiceBarChart';
 import { applyDrill, buildPerQuestionSets, computeChoiceDistribution, matchingTesterIds, numericDrillValues, type DrillValue } from '@/lib/crossFilter';
 import { durationDistribution, findPlaytimeQuestion, formatDurationMinutes, parseDurationMinutes, playtimeHours } from '@/lib/duration';
@@ -379,7 +379,7 @@ export default function QuestionDetailPage({ params }: { params: Promise<{ id: s
                 const playtime = r.testerId ? playtimeMap.get(r.testerId) : undefined;
                 return (
                   <div key={r.id} className="flex items-center gap-3 rounded-lg border border-slate-700/40 bg-slate-900/30 px-4 py-2.5">
-                    <span className="flex-1 text-xs text-slate-300 min-w-0 truncate" title={r.rawAnswer}>{r.rawAnswer}</span>
+                    <span className="flex-1 text-xs text-slate-300 min-w-0 truncate" title={answerLabel(r)}>{answerLabel(r)}</span>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <span className="text-xs text-slate-500">{tester ? formatTesterLabel(tester) : 'Unknown tester'}</span>
                       {tester?.ageGroup && (

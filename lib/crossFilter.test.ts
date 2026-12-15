@@ -318,4 +318,23 @@ describe('computeChoiceDistribution', () => {
     const dist = computeChoiceDistribution(answers(' Yes', 'Yes '), answers('Yes'));
     expect(dist).toEqual([{ label: 'Yes', count: 2, pct: 100 }]);
   });
+
+  it('counts each pick of a multi-select, as a share of testers who answered', () => {
+    const picks = [{ rawAnswer: 'Solo, Co-op', choices: ['Solo', 'Co-op'] }, { rawAnswer: 'Solo', choices: ['Solo'] }, { rawAnswer: '', choices: [] }];
+    expect(computeChoiceDistribution(picks, picks, ['Solo', 'Co-op'])).toEqual([
+      { label: 'Solo', count: 2, pct: 100 },
+      { label: 'Co-op', count: 1, pct: 50 },
+    ]);
+  });
+});
+
+describe('buildPerQuestionSets with multi-select answers', () => {
+  it('matches a tester on any one of their picks', () => {
+    const multi = [
+      { ...textResp('t1', 'Q5', 'Solo, Co-op'), choices: ['Solo', 'Co-op'] },
+      { ...textResp('t2', 'Q5', 'Solo'), choices: ['Solo'] },
+    ];
+    expect(buildPerQuestionSets(multi, { Q5: ['Co-op'] }).get('Q5')).toEqual(new Set(['t1']));
+    expect(buildPerQuestionSets(multi, { Q5: ['Solo, Co-op'] }).get('Q5')).toEqual(new Set());
+  });
 });

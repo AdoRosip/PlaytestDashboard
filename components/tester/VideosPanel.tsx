@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { TesterFile, TranscriptCue } from '@/lib/types';
 import { profileAnswers, profileDate, profileText } from '@/lib/dossier';
+import { answerLabel } from '@/lib/utils';
 import { toVtt } from '@/lib/playlytix/transcripts';
 import TranscriptPanel, { useTranscript } from './TranscriptPanel';
 import s from './TesterProfile.module.css';
@@ -82,7 +83,7 @@ function Player({ file, name, captions, onVideo, onMetadata }: { file: TesterFil
   // Recordings are viewed in place only: no download link, and the player's own download item is hidden.
   return <div className={`${s.player} ${loaded ? '' : s.stripes}`}>
     {!reason && <video ref={onVideo} controls controlsList="nodownload" preload="metadata" playsInline src={file.url} aria-label={name} onError={() => setFailed(true)} onLoadedMetadata={event => { setLoaded(true); onMetadata(file.id, readMetadata(event.currentTarget)); }}>
-      {captions && <track kind="captions" label="Transcript" src={captions} />}
+      {captions && <track kind="captions" label="Transcript" src={captions} default />}
     </video>}
     {reason && <div className={s.playerError}><p>{reason}</p></div>}
   </div>;
@@ -110,7 +111,7 @@ export default function VideosPanel({ files, answers, metadata, onMetadata, onLi
     <Player key={file.id} file={file} name={title(file, selected)} captions={captions} onVideo={setVideo} onMetadata={onMetadata} />
     <h2 className={s.videoTitle}>{title(file, selected)}</h2>
     <p className={`${s.videoMeta} ${s.numeric}`}>{[uploaded ? `Uploaded ${uploaded}` : '', duration(file.durationSec ?? meta?.durationSec), width && height ? `${width} × ${height}` : ''].filter(Boolean).join(' · ')}</p>
-    {linked && <button className={s.linked} onClick={() => onLinkedAnswer(linked.response.id)}><div className={s.micro}>Linked answer</div><div className={`${s.linkedText} ${s.truncate}`}>Q{linked.index} · &quot;{profileText(linked.response.rawAnswer)}&quot;</div></button>}
+    {linked && <button className={s.linked} onClick={() => onLinkedAnswer(linked.response.id)}><div className={s.micro}>Linked answer</div><div className={`${s.linkedText} ${s.truncate}`}>Q{linked.index} · &quot;{profileText(answerLabel(linked.response))}&quot;</div></button>}
     {/* Keyed per video like the Player, so both reset on a switch; the suffix keeps the two sibling keys apart. */}
     {file.transcript && <TranscriptPanel key={`${file.id}-transcript`} cueRef={file.transcript} transcript={transcript} video={video} />}
   </div><div className={s.playlist} role="listbox" aria-label="Recordings" aria-orientation="vertical">

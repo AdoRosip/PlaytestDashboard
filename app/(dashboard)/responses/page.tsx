@@ -4,7 +4,7 @@ import { Search } from 'lucide-react';
 import { useDashboardStore, selectFilteredResponses } from '@/lib/store';
 import PageHeader from '@/components/ui/PageHeader';
 import Badge from '@/components/ui/Badge';
-import { formatDate, formatTesterLabel } from '@/lib/utils';
+import { answerLabel, formatDate, formatTesterLabel } from '@/lib/utils';
 
 export default function ResponsesPage() {
   const responses  = useDashboardStore(selectFilteredResponses);
@@ -16,7 +16,7 @@ export default function ResponsesPage() {
   const visible = responses.filter((r) => {
     if (!search) return true;
     const q = search.toLowerCase();
-    return r.rawAnswer.toLowerCase().includes(q) ||
+    return answerLabel(r).toLowerCase().includes(q) ||
       questions.find((ques) => ques.id === r.questionId)?.text.toLowerCase().includes(q);
   }).slice(0, 100);
 
@@ -62,7 +62,7 @@ export default function ResponsesPage() {
                     {r.numericValue !== null ? (
                       <span className="text-sm font-semibold text-white">{r.numericValue}</span>
                     ) : (
-                      <span className="text-xs text-slate-300 line-clamp-2">{r.rawAnswer}</span>
+                      <span className="text-xs text-slate-300 line-clamp-2">{answerLabel(r)}</span>
                     )}
                   </td>
                   <td className="px-4 py-3">

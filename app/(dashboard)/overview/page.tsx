@@ -5,7 +5,7 @@ import { useDashboardStore, selectAnyFilterActive, selectFilteredResponses, sele
 import type { OverviewInsightsInput, OverviewInsightsResult } from '@/app/api/overview-insights/route';
 import { countRespondents } from '@/lib/responseStats';
 import { filterThemesForResponses } from '@/lib/themeFiltering';
-import { distributionOf, isChoiceQuestion, substantiveAnswers, textAnswers } from '@/lib/qualitative';
+import { choiceDistribution, isChoiceQuestion, substantiveAnswers } from '@/lib/qualitative';
 import QualitativeOverview from './QualitativeOverview';
 import RankingOverview from './RankingOverview';
 import { isRankingStudy } from '@/lib/ranking';
@@ -247,7 +247,7 @@ function ScoringOverview() {
       .filter(isChoiceQuestion)
       .map(q => ({
         question: q.text,
-        options: distributionOf(textAnswers(responses, q.id)).map(b => ({ label: b.label, pct: b.pct })),
+        options: choiceDistribution(responses, q.id).map(b => ({ label: b.label, pct: b.pct })),
       }))
       .filter(c => c.options.length > 0);
 

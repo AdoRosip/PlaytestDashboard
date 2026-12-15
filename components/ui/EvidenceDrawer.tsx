@@ -1,7 +1,7 @@
 'use client';
 import { X, User } from 'lucide-react';
 import { useDashboardStore, selectQuestion, selectFilteredResponses } from '@/lib/store';
-import { formatDate, formatTesterLabel } from '@/lib/utils';
+import { answerLabel, formatDate, formatTesterLabel } from '@/lib/utils';
 import Badge from './Badge';
 
 export default function EvidenceDrawer() {
@@ -99,7 +99,7 @@ export default function EvidenceDrawer() {
                   {/* Answer */}
                   {r.rawAnswer && r.numericValue === null && (
                     <p className="text-xs text-slate-300 leading-relaxed bg-slate-900/50 rounded p-3 border border-slate-700/40">
-                      &ldquo;{r.rawAnswer}&rdquo;
+                      &ldquo;{answerLabel(r)}&rdquo;
                     </p>
                   )}
 

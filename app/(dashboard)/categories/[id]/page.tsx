@@ -4,7 +4,7 @@ import Link from '@/components/layout/ReportLink';
 import { LayoutGrid, Sparkles } from 'lucide-react';
 import { useDashboardStore, selectAnyFilterActive, selectSegmentFilteredResponses } from '@/lib/store';
 import QuestionSummaryDialog from '@/components/ui/QuestionSummaryDialog';
-import { questionTypeLabel, computeRatingDistribution } from '@/lib/utils';
+import { questionTypeLabel, computeRatingDistribution, answerLabel } from '@/lib/utils';
 import { isRatingType } from '@/lib/scoring';
 import RatingBarChart from '@/components/charts/RatingBarChart';
 import ChoiceBarChart from '@/components/charts/ChoiceBarChart';
@@ -55,7 +55,7 @@ function AnswerList({ responses, testerNumbers, ratingsByTester, ratingQuestions
         {shown.map((r) => (
           <div key={r.id} className={css.answer}>
             <span className={css.answerId}>{r.testerId ? testerNumbers.get(r.testerId) ?? '#—' : '#—'}</span>
-            <span className={css.answerText}>&ldquo;{r.rawAnswer}&rdquo;</span>
+            <span className={css.answerText}>&ldquo;{answerLabel(r)}&rdquo;</span>
             <span className={css.answerRatings}>
               {ratingQuestions.map((question) => {
                 const value = r.testerId ? ratingsByTester.get(r.testerId)?.get(question.id) : undefined;

@@ -1,4 +1,5 @@
 import type { Question, Response } from './types';
+import { answerKeys } from './crossFilter';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Deterministic transforms that turn a qualitative-heavy feedback form into
@@ -12,10 +13,10 @@ export interface Bucket {
   pct: number;
 }
 
-/** Count distinct answers, sorted most-common first. */
-export function distributionOf(values: string[]): Bucket[] {
+/** Count distinct answers, sorted most-common first; `total` is what percentages are of. */
+export function distributionOf(values: string[], total?: number): Bucket[] {
   const clean = values.map((v) => v.trim()).filter(Boolean);
-  const total = clean.length;
+  total ??= clean.length;
   const counts = new Map<string, number>();
   for (const v of clean) counts.set(v, (counts.get(v) ?? 0) + 1);
   return [...counts.entries()]
@@ -121,6 +122,12 @@ export function substantiveAnswers(responses: Response[], questionId: string, li
     .map((a) => a.trim())
     .filter((a) => a.length > 3 && !NON_ANSWERS.has(a.toLowerCase()))
     .slice(0, limit);
+}
+
+/** A choice question's answers per option, as a share of the testers who answered (a multi-select tester counts under each pick). */
+export function choiceDistribution(responses: Response[], questionId: string): Bucket[] {
+  const picks = responses.filter((r) => r.questionId === questionId).map(answerKeys).filter((keys) => keys.length > 0);
+  return distributionOf(picks.flat(), picks.length);
 }
 
 /** Is this a question we should render as a choice-demand bar? */

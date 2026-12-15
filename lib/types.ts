@@ -149,6 +149,10 @@ export interface Response {
   normalizedScore: number | null; // 0–100
   /** A ranking answer: the question's options, best first. Absent for every other type. */
   ranking?: string[];
+  /** A multi-select answer: every option the tester picked. Absent for every other type. */
+  choices?: string[];
+  /** What the tester typed after picking "Other" on a choice question. */
+  ownAnswer?: string;
   submittedAt: string;
   matchStatus: MatchStatus;
 }

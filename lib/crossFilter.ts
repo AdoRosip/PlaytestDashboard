@@ -39,6 +39,10 @@ export type DrillSelection = Record<string, DrillValue[]>;
  */
 export const answerKey = (rawAnswer: string): string => rawAnswer.trim();
 
+/** The chart bars an answer counts toward: each pick of a multi-select, else the whole answer. */
+export const answerKeys = (r: Pick<Response, 'rawAnswer' | 'choices'>): string[] =>
+  (r.choices ?? [r.rawAnswer ?? '']).map(answerKey).filter(Boolean);
+
 /**
  * Answer counts for a yes/no or multiple-choice chart, bucketed by `answerKey`
  * so a clicked bar resolves to exactly the testers it counted.
@@ -47,19 +51,17 @@ export const answerKey = (rawAnswer: string): string => rawAnswer.trim();
  * "Far too easy" … "Far too hard" are ordinal — followed by any other answer in
  * `all` (the question's answers before any cross-filter), most common first.
  * Every option gets a bar, so filtering changes bar heights but never reorders
- * them or drops one. Percentages are of the answered `visible` responses.
+ * them or drops one. Percentages are of the answered `visible` responses, so a
+ * multi-select's bars can add up to more than 100%.
  */
 export function computeChoiceDistribution(
-  visible: Pick<Response, 'rawAnswer'>[],
-  all: Pick<Response, 'rawAnswer'>[],
+  visible: Pick<Response, 'rawAnswer' | 'choices'>[],
+  all: Pick<Response, 'rawAnswer' | 'choices'>[],
   options: string[] = [],
 ): { label: string; count: number; pct: number }[] {
-  const tally = (list: Pick<Response, 'rawAnswer'>[]) => {
+  const tally = (list: Pick<Response, 'rawAnswer' | 'choices'>[]) => {
     const counts = new Map<string, number>();
-    for (const r of list) {
-      const key = answerKey(r.rawAnswer ?? '');
-      if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
+    for (const r of list) for (const key of answerKeys(r)) counts.set(key, (counts.get(key) ?? 0) + 1);
     return counts;
   };
   const order = [...new Set(options.map(answerKey).filter(Boolean))];
@@ -68,7 +70,7 @@ export function computeChoiceDistribution(
   const counts = tally(visible);
   // A visible answer missing from `all` would be a caller bug, but keep it rather than hide data.
   for (const label of counts.keys()) if (!order.includes(label)) order.push(label);
-  const total = [...counts.values()].reduce((s, n) => s + n, 0);
+  const total = visible.filter((r) => answerKeys(r).length > 0).length;
   return order.map((label) => {
     const count = counts.get(label) ?? 0;
     return { label, count, pct: total > 0 ? Math.round((count / total) * 100) : 0 };
@@ -115,7 +117,7 @@ export function buildPerQuestionSets(
     for (const r of responses) {
       if (r.questionId !== qid || r.testerId === null) continue;
       const ratingHit = r.numericValue !== null && ratings.has(Math.round(r.numericValue));
-      const answerHit = answers.size > 0 && answers.has(answerKey(r.rawAnswer ?? ''));
+      const answerHit = answers.size > 0 && answerKeys(r).some((key) => answers.has(key));
       const minutes = bands.size > 0 ? parseDurationMinutes(r.rawAnswer ?? '') : null;
       const bandHit = minutes !== null && bands.has(playtimeBucket(minutes / 60));
       const rankHit = ranks.length > 0 && ranks.some((v) => rankingMatches(r.ranking, v));
