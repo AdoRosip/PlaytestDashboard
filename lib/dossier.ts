@@ -68,6 +68,12 @@ export function profileGenreFit(tester: Tester, config: GameConfig, targets?: st
   return { value: fit.isFit ? 'Target genre' : 'Outside target', reason: fit.isFit ? fit.matched.join(', ') : 'no target genres matched' };
 }
 
+/** Has Steam hours in the test's similar games; undefined when the test names none or the tester has no Steam match. */
+export function playsSimilarGames(tester: Tester): boolean | undefined {
+  const hours = tester.profile?.steam?.match?.similarHours;
+  return hours === undefined ? undefined : hours > 0;
+}
+
 export const CORE_AUDIENCE_HOURS = 50;
 
 /**
@@ -86,6 +92,7 @@ export function filterTesterList(testers: Tester[], search: string, filter: stri
   const matches = (t: Tester, f: string) => {
     if (f === 'target_genre') return profileGenreFit(t, config, targets).value === 'Target genre';
     if (f === 'core') return isCoreAudience(t, config, targets);
+    if (f === 'similar_games') return playsSimilarGames(t) === true;
     if (f === 'detailed') return engagement(t.id, responses, questions).tier === 'detailed';
     if (f === 'unmatched') return t.inRegistry === false;
     if (f === 'recording') return videoFiles(t.files).length > 0;

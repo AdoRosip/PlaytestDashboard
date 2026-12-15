@@ -3,6 +3,7 @@ import { isSentimentOutlier } from './outliers';
 import { continentFor } from './geo';
 import { findPlaytimeQuestion, playtimeBucket, playtimeHours } from './duration';
 import type { GameConfig } from './games';
+import { playsSimilarGames } from './dossier';
 
 // ─── Player-sentiment bands ──────────────────────────────────────────────────
 // Classify a tester by their answer to the single "overall enjoyment" question
@@ -86,6 +87,7 @@ export function hasActiveFilters(f: FilterState): boolean {
     f.playerSentiment !== null ||
     f.playedFactorio ||
     f.playedSatisfactory ||
+    f.playsSimilarGames ||
     f.excludeStraightLiners ||
     f.excludeSentimentOutliers
   );
@@ -188,6 +190,7 @@ export function computeFilteredTesterIds(input: FilterInput): Set<string> | null
     }
     if (factorioTesters && !factorioTesters.has(t.id)) continue;
     if (satTesters && !satTesters.has(t.id)) continue;
+    if (filters.playsSimilarGames && !playsSimilarGames(t)) continue;
     if (filters.excludeStraightLiners && t.quality?.straightLining) continue;
     if (filters.excludeSentimentOutliers && isSentimentOutlier(t.quality)) continue;
     result.add(t.id);
@@ -220,6 +223,7 @@ export function countActiveFilters(f: FilterState): number {
     (f.playerSentiment !== null ? 1 : 0) +
     (f.playedFactorio ? 1 : 0) +
     (f.playedSatisfactory ? 1 : 0) +
+    (f.playsSimilarGames ? 1 : 0) +
     (f.excludeStraightLiners ? 1 : 0) +
     (f.excludeSentimentOutliers ? 1 : 0)
   );

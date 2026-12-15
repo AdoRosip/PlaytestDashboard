@@ -61,6 +61,7 @@ export default function TesterProfile({ tester, tab: routeTab, onTabChange }: { 
   const categories = useDashboardStore(state => state.categories);
   const targets = useDashboardStore(state => state.project?.steamMatchGenres);
   const modes = useDashboardStore(state => state.project?.steamMatchModes);
+  const similarGames = useDashboardStore(state => state.project?.steamSimilarGames);
   const config = useDashboardStore(selectGameConfig);
   const [localTab, setLocalTab] = useState<ProfileTab>('answers');
   const tab = routeTab ?? localTab;
@@ -79,6 +80,8 @@ export default function TesterProfile({ tester, tab: routeTab, onTabChange }: { 
   const fit = profileGenreFit(tester, config, targets);
   const modeHoursValue = tester.profile?.steam?.match?.modeHours;
   const modeHours = fit.hours !== undefined && modes?.length && modeHoursValue !== undefined ? `${modes.join(', ')} ${modeHoursValue.toLocaleString('en-GB')} h` : '';
+  const { similarHours, similarOwned } = tester.profile?.steam?.match ?? {};
+  const similar = similarHours === undefined ? '' : `Similar games ${similarHours.toLocaleString('en-GB')} h${similarOwned !== undefined ? ` · owns ${similarOwned}${similarGames?.length ? ` of ${similarGames.length}` : ''}` : ''}`;
   const files = useMemo(() => videoFiles(tester.files), [tester.files]);
   const shots = useMemo(() => screenshotGroups(tester.files, questions), [tester.files, questions]);
   const counts: Record<ProfileTab, number> = { answers: answers.length, videos: files.length, screenshots: shots.reduce((n, g) => n + g.files.length, 0) };
@@ -111,7 +114,7 @@ export default function TesterProfile({ tester, tab: routeTab, onTabChange }: { 
       <div className={s.strip}>
         <div className={s.cell}><div className={s.cellLabel}>Avg rating</div><div className={s.cellValue}><span className={`${s.numeric} ${s.average}`}>{own.overall?.toFixed(1) ?? '—'}</span><span className={s.outOf}> / 5</span></div><div className={s.subline}>{own.overall === undefined ? 'no ratings' : group.overall === undefined ? 'no group data' : `group ${group.overall.toFixed(1)}`}</div></div>
         <div className={s.cell}><div className={s.cellLabel}>Written feedback</div><div className={s.cellValue}>{{ detailed: 'Detailed', brief: 'Brief', minimal: 'Low-effort', none: 'None' }[eng.tier]}</div><div className={s.subline}>{eng.answered} comments, {Math.round(eng.avgWords)} words</div></div>
-        <div className={s.cell}><div className={s.cellLabel}>Genre fit</div><div className={s.cellValue}>{fit.value}{fit.hours !== undefined && <span className={`${s.numeric} ${s.outOf}`}>({fit.hours.toLocaleString('en-GB')} h)</span>}</div><div className={s.subline}>{profileText([fit.reason, modeHours].filter(Boolean).join(' · '))}</div></div>
+        <div className={s.cell}><div className={s.cellLabel}>Genre fit</div><div className={s.cellValue}>{fit.value}{fit.hours !== undefined && <span className={`${s.numeric} ${s.outOf}`}>({fit.hours.toLocaleString('en-GB')} h)</span>}</div><div className={s.subline}>{profileText([fit.reason, modeHours].filter(Boolean).join(' · '))}</div>{similar && <div className={s.subline} title={similarGames?.join(', ')}>{similar}</div>}</div>
         <div className={s.cell}><div className={s.cellLabel}>Flags</div><div className={s.cellValue}>{flags.length ? flags.map(f => flagLabel(f.type)).join(', ') : 'None'}</div>{flags[0] && <div className={`${s.subline} ${s.truncate}`} title={profileText(flags[0].detail)}>{profileText(flags[0].detail)}</div>}</div>
       </div>
       <div>

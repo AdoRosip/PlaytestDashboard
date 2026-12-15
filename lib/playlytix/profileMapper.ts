@@ -46,7 +46,8 @@ export function mapRegistryProfile(source: Record<string, unknown>): TesterRegis
   const genreHours = number(match.genreHours);
   if (number(steam.gameCount) !== undefined || number(steam.totalHours) !== undefined || genreHours !== undefined) {
     result.steam = { gameCount: number(steam.gameCount), totalHours: number(steam.totalHours) };
-    if (genreHours !== undefined) result.steam.match = { genreHours, modeHours: number(match.modeHours), partial: match.genreDataPartial === true };
+    if (genreHours !== undefined) result.steam.match = { genreHours, modeHours: number(match.modeHours), partial: match.genreDataPartial === true,
+      similarHours: number(match.similarGamesHours), similarOwned: number(match.similarGamesOwned) };
   }
   // TODO(spec): subscriptions has no group/label in the spec; omit it.
   // Steam connected, visibility, syncedAt and match.ownsGame are not dossier fields.

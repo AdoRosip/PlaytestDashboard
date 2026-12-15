@@ -1,7 +1,7 @@
 import type { Tester } from './types';
 import type { GameConfig } from './games';
 import { splitMulti } from './testerProfile';
-import { CORE_AUDIENCE_HOURS, profileGenreFit } from './dossier';
+import { CORE_AUDIENCE_HOURS, playsSimilarGames, profileGenreFit } from './dossier';
 import { continentFor } from './geo';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -140,6 +140,11 @@ function definitions(config: GameConfig, targets?: string[]): Def[] {
       },
       sub: (v: string) => v,
       yesNo: { isYes: (v: string) => v === 'Target genre', sub: 'play a target genre' } }] : []),
+    // Testers without a similar-games match get no value, so the row hides on tests that name none.
+    { key: 'similarGames', label: 'Similar games', group: 'genres',
+      values: t => { const plays = playsSimilarGames(t); return plays === undefined ? [] : [plays ? 'Plays similar games' : 'No hours in them']; },
+      sub: v => v,
+      yesNo: { isYes: v => v === 'Plays similar games', sub: 'play similar games' } },
     { key: 'avoided', label: 'Avoided genres', group: 'genres', multi: true,
       values: t => many(t.profile?.avoidedGenres),
       sub: v => `avoid ${v}` },

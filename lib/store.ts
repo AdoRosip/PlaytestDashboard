@@ -155,6 +155,7 @@ const defaultFilters: FilterState = {
   playerSentiment: null,
   playedFactorio: false,
   playedSatisfactory: false,
+  playsSimilarGames: false,
   excludeStraightLiners: false,
   excludeSentimentOutliers: false,
 };
