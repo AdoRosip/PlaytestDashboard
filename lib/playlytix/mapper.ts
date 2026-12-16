@@ -37,7 +37,7 @@ function answerText(value: unknown): string | null {
 }
 const types: Record<string, QuestionType> = {
   Rating1_5: 'rating_1_5', Rating1_10: 'rating_1_10', ScaleAgree: 'rating_1_5',
-  ScaleQuality: 'rating_1_5', ScaleIntent: 'rating_1_5', SingleChoice: 'multiple_choice',
+  ScaleQuality: 'rating_1_5', ScaleIntent: 'rating_1_5', SingleChoice: 'multiple_choice', MultiChoice: 'multiple_choice',
   ShortText: 'free_text', LongText: 'free_text', URL: 'free_text', File: 'file_upload', Duration: 'duration',
   Ranking: 'ranking',
 };
@@ -189,9 +189,13 @@ export function mapPortalData(input: unknown, clientId: string, testId: string, 
       const numericValue = rating && candidate >= 1 && candidate <= q.scaleMax! ? candidate : null;
       if (rating && value.trim() && numericValue === null) skip('Invalid rating excluded from scores');
       if (q.type === 'ranking' && !ranking && value.trim()) skip('A ranking did not list each item exactly once; it is shown but not counted');
+      const ownAnswer = typeof rawAnswer.ownAnswer === 'string' ? rawAnswer.ownAnswer.trim() : '';
+      // A multi-select arrives as a list of option labels; charts count each pick.
+      const choices = q.type === 'multiple_choice' && Array.isArray(rawAnswer.value)
+        ? (rawAnswer.value as string[]).map(v => v.trim()).filter(Boolean) : null;
       responses.push({ id: `${testerId}_${q.id}`, projectId, testerId, questionId: q.id,
         rawAnswer: value, numericValue, normalizedScore: computeNormalizedScore(q, numericValue),
-        ...(ranking ? { ranking } : {}), submittedAt, matchStatus: 'matched' });
+        ...(ranking ? { ranking } : {}), ...(choices ? { choices } : {}), ...(ownAnswer ? { ownAnswer } : {}), submittedAt, matchStatus: 'matched' });
     }
   }
   const reported = isRecord(data.stats) ? data.stats.totalResponses : undefined;

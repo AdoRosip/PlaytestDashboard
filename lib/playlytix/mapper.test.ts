@@ -100,6 +100,16 @@ describe('Portal analytics DTO', () => {
     expect(data.questions[2].options).toBeUndefined();
     expect(data.questions[0].options).toBeUndefined();
   });
+  it('keeps a typed "Other" answer beside the option it was picked under', () => {
+    const input = fixture();
+    input.questions.push({ QuestionID: 2, QuestionText: 'Where did you hear about it?', QuestionDescription: '', DisplayOrder: 2, TypeName: 'SingleChoice', AllowsOwnAnswer: true, Options: ['Steam', 'Other'] } as never);
+    const answers = input.responses[0].answers as Record<string, unknown>[];
+    answers[0].ownAnswer = null;
+    answers.push({ questionId: 2, value: 'Other', ownAnswer: '  A friend  ' });
+    const data = mapPortalData(input, '18', '32', portalGenericConfig);
+    expect(data.responses[0].ownAnswer).toBeUndefined();
+    expect(data.responses[1]).toMatchObject({ rawAnswer: 'Other', ownAnswer: 'A friend' });
+  });
   it('supports an empty test', () => {
     const input = fixture(); input.responses = []; input.stats.totalResponses = 0;
     expect(mapPortalData(input, '18', '32', portalGenericConfig).testers).toHaveLength(0);
@@ -213,8 +223,9 @@ describe('one malformed row never fails the whole report', () => {
     ['a multi-select answer (a list of options)', p => {
       p.questions.push({ QuestionID: 140, QuestionText: 'Which modes did you play?', DisplayOrder: 12, TypeName: 'MultiChoice', Options: ['Solo', 'Co-op'] });
       answersOf(p).push({ questionId: 140, value: ['Solo', 'Co-op'] });
-    }, 'Unsupported question type MultiChoice; answers remain unscored.', data => {
-      expect(data.responses.find(r => r.questionId.endsWith('_q_140'))?.rawAnswer).toBe('Solo, Co-op');
+    }, null, data => {
+      expect(data.questions.find(q => q.sourceColumn === '140')).toMatchObject({ type: 'multiple_choice', options: ['Solo', 'Co-op'] });
+      expect(data.responses.find(r => r.questionId.endsWith('_q_140'))).toMatchObject({ rawAnswer: 'Solo, Co-op', choices: ['Solo', 'Co-op'] });
     }],
     ['an answer value that is an object', p => { answersOf(p)[0].value = { text: 'Two friends' }; },
       'Skipped an answer with an unreadable value.', data => {

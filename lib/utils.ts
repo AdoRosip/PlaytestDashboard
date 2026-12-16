@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import type { Severity, Priority, QuestionType, Tester } from './types';
+import type { Severity, Priority, QuestionType, Response, Tester } from './types';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -49,6 +49,11 @@ export function questionTypeLabel(type: QuestionType): string {
     unknown: 'Unknown',
   };
   return map[type] ?? type;
+}
+
+/** An answer as shown to people; charts keep grouping by `rawAnswer`, so "Other" stays one bar. */
+export function answerLabel(r: Pick<Response, 'rawAnswer' | 'ownAnswer'>): string {
+  return r.ownAnswer ? `${r.rawAnswer}: ${r.ownAnswer}` : r.rawAnswer;
 }
 
 export function formatDate(iso: string): string {

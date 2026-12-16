@@ -10,7 +10,7 @@ import { countRespondents } from '@/lib/responseStats';
 import { POLARITY, rampColor } from '@/lib/chartColors';
 import { engagement } from '@/lib/testerProfile';
 import {
-  distributionOf, semiStructured, ratingDistribution, ratingSentiment,
+  choiceDistribution, semiStructured, ratingDistribution, ratingSentiment,
   numericAnswers, textAnswers, substantiveAnswers, isChoiceQuestion,
 } from '@/lib/qualitative';
 import type { OverviewInsightsResult } from '@/app/api/overview-insights/route';
@@ -73,7 +73,7 @@ export default function QualitativeOverview() {
     // Choice-question demand bars
     const choiceQuestions = questions
       .filter((q) => isChoiceQuestion(q) && !isAdmin(q.categoryId))
-      .map((q) => ({ q, buckets: distributionOf(textAnswers(responses, q.id)) }))
+      .map((q) => ({ q, buckets: choiceDistribution(responses, q.id) }))
       .filter((c) => c.buckets.length > 0);
 
     // Semi-structured prose → yes/no/maybe

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Category, Question, Response, Tester } from './types';
 import { isRatingType } from './scoring';
-import { answerKey, type DrillValue } from './crossFilter';
+import { answerKeys, type DrillValue } from './crossFilter';
 import { screenshotGroups, videoFiles } from './dossier';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -168,8 +168,8 @@ function commonAnswer(q: Question, responses: Response[]): DrillValue | undefine
   const counts = new Map<DrillValue, number>();
   for (const r of responses) {
     if (r.questionId !== q.id) continue;
-    const value = isRatingType(q.type) ? r.numericValue : answerKey(r.rawAnswer ?? '') || null;
-    if (value !== null && value !== undefined) counts.set(value, (counts.get(value) ?? 0) + 1);
+    const values = isRatingType(q.type) ? (r.numericValue === null ? [] : [r.numericValue]) : answerKeys(r);
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
   let best: DrillValue | undefined;
   let bestCount = 0;
