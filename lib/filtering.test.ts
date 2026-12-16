@@ -65,6 +65,7 @@ const noFilters: FilterState = {
   playerSentiment: null,
   playedFactorio: false,
   playedSatisfactory: false,
+  playsSimilarGames: false,
   excludeStraightLiners: false,
   excludeSentimentOutliers: false,
 };
@@ -243,6 +244,13 @@ describe('computeFilteredTesterIds', () => {
       const result = computeFilteredTesterIds({ testers, responses, questions: [wrongCat], filters: f({ playedFactorio: true }) });
       expect(ids(result)).toEqual([]);
     });
+  });
+
+  it('keeps only testers with Steam hours in the similar games', () => {
+    const steam = (similarHours?: number) => ({ profile: { steam: { match: { genreHours: 0, similarHours } } } });
+    const testers = [tester('plays', steam(30)), tester('owns-only', steam(0)), tester('no-data', steam(undefined)), tester('no-steam')];
+    const result = computeFilteredTesterIds({ testers, responses: [], questions: [], filters: f({ playsSimilarGames: true }) });
+    expect(ids(result)).toEqual(['plays']);
   });
 
   describe('data-quality exclusions', () => {

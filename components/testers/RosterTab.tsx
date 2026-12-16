@@ -5,7 +5,7 @@ import { Search } from 'lucide-react';
 import ReportLink from '@/components/layout/ReportLink';
 import type { Question, Response, Tester } from '@/lib/types';
 import type { GameConfig } from '@/lib/games';
-import { filterTesterList, isCoreAudience, profileGenreFit, videoFiles } from '@/lib/dossier';
+import { filterTesterList, isCoreAudience, playsSimilarGames, profileGenreFit, videoFiles } from '@/lib/dossier';
 import { engagement, testerGenres } from '@/lib/testerProfile';
 import { flagLabel } from '@/lib/outliers';
 import { getTesterDisplayName } from '@/lib/testerIdentity';
@@ -31,6 +31,7 @@ const PAGE = 50;
 const QUICK_FILTERS: { key: string; label: string }[] = [
   { key: 'core', label: 'Core audience' },
   { key: 'target_genre', label: 'Target genre' },
+  { key: 'similar_games', label: 'Plays similar games' },
   { key: 'detailed', label: 'Detailed responder' },
   { key: 'recording', label: 'Has recording' },
   { key: 'flagged', label: 'Flagged' },
@@ -65,6 +66,7 @@ export default function RosterTab({ testers, responses, questions, config, targe
     for (const t of testers) {
       if (isCoreAudience(t, config, targets)) c.core++;
       if (profileGenreFit(t, config, targets).value === 'Target genre') c.target_genre++;
+      if (playsSimilarGames(t)) c.similar_games++;
       if (engagement(t.id, responses, questions).tier === 'detailed') c.detailed++;
       if (videoFiles(t.files).length) c.recording++;
       if (t.quality?.flags.length) c.flagged++;

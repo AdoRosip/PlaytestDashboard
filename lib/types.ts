@@ -183,6 +183,8 @@ export interface Project {
   unmatchedTesters: number;
   steamMatchGenres?: string[];
   steamMatchModes?: string[];
+  /** Names of the Steam games the Portal compares this test to (`test.steamSimilarGames`). */
+  steamSimilarGames?: string[];
 }
 
 /** Explicit client-facing registry allowlist; never copy the raw Portal profile. */
@@ -194,7 +196,9 @@ export interface TesterRegistryProfile {
     gameCount?: number;
     totalHours?: number;
     /** Steam hours in the test's target genres / modes, computed by the Portal (its matchmaking numbers). */
-    match?: { genreHours: number; modeHours?: number; partial?: boolean };
+    match?: { genreHours: number; modeHours?: number; partial?: boolean;
+      /** Hours in / copies owned of the test's similar games; undefined when the test names none. */
+      similarHours?: number; similarOwned?: number };
   };
   sessionLength?: string;
   playTimes?: string;
@@ -276,6 +280,8 @@ export interface FilterState {
   playerSentiment: SentimentBand | null;
   playedFactorio: boolean;
   playedSatisfactory: boolean;
+  // Has Steam hours in the Portal test's similar games.
+  playsSimilarGames: boolean;
   // Data-quality exclusions (default off — removing testers changes headline scores)
   excludeStraightLiners: boolean;
   // Drops sentiment outliers in *both* directions (harsh critics + overly positive).

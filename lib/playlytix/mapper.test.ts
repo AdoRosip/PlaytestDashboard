@@ -151,7 +151,7 @@ function productionShaped(): Payload {
       platforms: ['PC / Mac'], gamerType: ['Explorer', 'Completionist'], gamingPreferences: ['Puzzle', 'Co-op'],
       gamingHoursPerWeek: '11–20', hasController: 'Yes', hasMicrophone: 'Yes', testedBefore: 'Yes, informally',
       steam: { connected: true, visibility: 'public', gameCount: 120, totalHours: 2400, syncedAt: '2026-10-01T00:00:00Z',
-        match: { ownsGame: false, ownsGameHours: null, genreHours: 40, genreDataPartial: false, modeHours: 300 } },
+        match: { ownsGame: false, ownsGameHours: null, genreHours: 40, genreDataPartial: false, modeHours: 300, similarGamesHours: 141, similarGamesOwned: 2 } },
     },
     answers: [
       { questionId: 102, value: 'Two friends' },
@@ -169,7 +169,7 @@ function productionShaped(): Payload {
     comments: [{ text: 'Started the session.', createdAt: '2026-10-01T18:00:00.000Z' }],
   });
   return {
-    test: { TestID: 32, TestName: 'Synthetic playtest', DueDate: '2026-10-20T00:00:00.000Z', SteamAppID: null, steamMatchGenres: ['Puzzle'], steamMatchModes: ['Co-op'] },
+    test: { TestID: 32, TestName: 'Synthetic playtest', DueDate: '2026-10-20T00:00:00.000Z', SteamAppID: null, steamMatchGenres: ['Puzzle'], steamMatchModes: ['Co-op'], steamSimilarGames: [{ appId: 1, name: 'Megabonk' }, { appId: 2, name: '9 Kings' }, { appId: 3, name: 'Vampire Survivors' }] },
     questions: [
       { QuestionID: 101, QuestionText: 'Upload your recordings here.', DisplayOrder: 1, TypeName: 'File', IsRequired: true, Category: null, Scale: null, Options: null },
       { QuestionID: 102, QuestionText: 'How many people did you play with?', DisplayOrder: 2, TypeName: 'ShortText', IsRequired: true, Category: null, Scale: null, Options: null },
@@ -198,10 +198,10 @@ describe('Portal mapping of a production-shaped test', () => {
     expect(data.testers).toHaveLength(3);
     expect(data.testers[0].files).toHaveLength(2);
     expect(data.testers[0].comments).toHaveLength(1);
-    expect(data.testers[0].profile?.steam?.match).toEqual({ genreHours: 40, modeHours: 300, partial: false });
+    expect(data.testers[0].profile?.steam?.match).toEqual({ genreHours: 40, modeHours: 300, partial: false, similarHours: 141, similarOwned: 2 });
     expect(data.responses.filter(r => r.questionId.endsWith('_q_111')).map(r => r.rawAnswer)).toEqual(['320', '', '95']);
     expect(data.responses.find(r => r.questionId.endsWith('_q_131'))).toMatchObject({ numericValue: 8, normalizedScore: 78 });
-    expect(data.project).toMatchObject({ name: 'Synthetic playtest', totalResponses: 3, steamMatchGenres: ['Puzzle'], steamMatchModes: ['Co-op'] });
+    expect(data.project).toMatchObject({ name: 'Synthetic playtest', totalResponses: 3, steamMatchGenres: ['Puzzle'], steamMatchModes: ['Co-op'], steamSimilarGames: ['Megabonk', '9 Kings', 'Vampire Survivors'] });
     expect(data.warnings).toHaveLength(STANDARD_WARNINGS);
     expect(JSON.stringify(data)).not.toMatch(/payoutStatus|evaluationScore|syncedAt|ownsGame/);
   });

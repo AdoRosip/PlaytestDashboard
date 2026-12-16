@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { X, SlidersHorizontal, Info, ChevronLeft } from 'lucide-react';
 import { useDashboardStore, selectActiveFilterCount, selectGameConfig } from '@/lib/store';
 import { sentimentBand, SENTIMENT_BAND_LABELS, buildEnjoyRatingMap } from '@/lib/filtering';
+import { playsSimilarGames } from '@/lib/dossier';
 import { continentFor, CONTINENTS } from '@/lib/geo';
 import { findPlaytimeQuestion, PLAYTIME_BUCKETS } from '@/lib/duration';
 import type { FilterState, SentimentBand } from '@/lib/types';
@@ -70,6 +71,7 @@ export default function FilterPanel() {
   const clearFilters   = useDashboardStore((s) => s.clearFilters);
   const activeCount    = useDashboardStore(selectActiveFilterCount);
   const config         = useDashboardStore(selectGameConfig);
+  const similarGames   = useDashboardStore((s) => s.project?.steamSimilarGames);
   const toggleFilterPanel = useDashboardStore((s) => s.toggleFilterPanel);
   const closeMobileDrawer = useDashboardStore((s) => s.closeMobileDrawer);
 
@@ -110,6 +112,9 @@ export default function FilterPanel() {
     (q) => satisfactoryDetector.pattern.test(q.text) && q.categoryId === backgroundCategoryId,
   ));
   const hasSessionQ = Boolean(findPlaytimeQuestion(questions, config.filters.sessionPlaytime));
+  // Portal tests that name similar games; the filter hides when no tester has that data.
+  const similarCount = testers.filter((t) => playsSimilarGames(t)).length;
+  const hasSimilar = testers.some((t) => playsSimilarGames(t) !== undefined);
 
   // Player-sentiment band counts (drive the sentiment segment).
   // Bands come from the single "overall enjoyment" question — only testers who
@@ -305,7 +310,7 @@ export default function FilterPanel() {
         )}
 
         {/* Game Background */}
-        {(hasFactorioQ || hasSatQ) && (
+        {(hasFactorioQ || hasSatQ || hasSimilar) && (
           <div>
             <SectionLabel>Game Background</SectionLabel>
             <div className="space-y-1">
@@ -321,6 +326,14 @@ export default function FilterPanel() {
                   label="Played Satisfactory"
                   checked={filters.playedSatisfactory}
                   onChange={() => setFilter({ playedSatisfactory: !filters.playedSatisfactory })}
+                />
+              )}
+              {hasSimilar && (
+                <FilterCheckbox
+                  label={`Plays similar games (${similarCount})`}
+                  checked={filters.playsSimilarGames}
+                  onChange={() => setFilter({ playsSimilarGames: !filters.playsSimilarGames })}
+                  tooltip={`Steam hours in ${similarGames?.length ? similarGames.join(', ') : 'the games this test is compared to'}`}
                 />
               )}
             </div>

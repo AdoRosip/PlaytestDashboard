@@ -82,7 +82,7 @@ function Player({ file, name, captions, onVideo, onMetadata }: { file: TesterFil
   // Recordings are viewed in place only: no download link, and the player's own download item is hidden.
   return <div className={`${s.player} ${loaded ? '' : s.stripes}`}>
     {!reason && <video ref={onVideo} controls controlsList="nodownload" preload="metadata" playsInline src={file.url} aria-label={name} onError={() => setFailed(true)} onLoadedMetadata={event => { setLoaded(true); onMetadata(file.id, readMetadata(event.currentTarget)); }}>
-      {captions && <track kind="captions" label="Transcript" src={captions} />}
+      {captions && <track kind="captions" label="Transcript" src={captions} default />}
     </video>}
     {reason && <div className={s.playerError}><p>{reason}</p></div>}
   </div>;
